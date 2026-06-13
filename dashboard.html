@@ -1,0 +1,3503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Eventos </title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Adicionar biblioteca para mapa offline -->
+    <script src="https://unpkg.com/leaflet.offline@1.4.0/dist/leaflet.offline.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #27ae60;
+            --primary-dark: #219653;
+            --secondary-color: #95a5a6;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --info-color: #3498db;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #ddd;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark-mode {
+            --bg-color: #1a1a1a;
+            --text-color: #f0f0f0;
+            --border-color: #444;
+            --light-color: #2d2d2d;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 0;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .user-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        nav {
+            background-color: var(--light-color);
+            box-shadow: var(--shadow);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+        }
+
+        .nav-links a {
+            display: block;
+            padding: 15px 20px;
+            text-decoration: none;
+            color: var(--text-color);
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .main-content {
+            display: flex;
+            margin: 20px 0;
+            gap: 20px;
+        }
+
+        .sidebar {
+            flex: 0 0 250px;
+            background-color: var(--light-color);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 5px;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            text-decoration: none;
+            color: var(--text-color);
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .content {
+            flex: 1;
+            background-color: var(--light-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .content-section {
+            display: block;
+        }
+
+        .section-title {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .module-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .module-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .module-card i {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .module-card h3 {
+            margin-bottom: 10px;
+        }
+
+        .module-card p {
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .module-card small {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .map-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        #map {
+            flex: 1;
+            height: 500px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .navigation-panel {
+            flex: 0 0 300px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: var(--shadow);
+        }
+
+        .navigation-info h4 {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navigation-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .voice-status {
+            padding: 10px;
+            background-color: var(--light-color);
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .charts-container {
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        footer {
+            background-color: var(--light-color);
+            padding: 20px 0;
+            text-align: center;
+            margin-top: 30px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Estilos para tabelas, formulários e modais */
+        .events-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .events-table th, .events-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .events-table th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        .events-table tr:hover {
+            background-color: rgba(39, 174, 96, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-info {
+            background-color: var(--info-color);
+            color: white;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .status-pendente { background-color: var(--warning-color); color: white; }
+        .status-andamento { background-color: var(--info-color); color: white; }
+        .status-resolvido { background-color: var(--success-color); color: white; }
+        .status-arquivado { background-color: var(--secondary-color); color: white; }
+
+        .event-type {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            background-color: var(--light-color);
+            color: var(--dark-color);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h3 {
+            margin: 0;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-color);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .report-section {
+            margin-top: 30px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .report-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .report-table th, .report-table td {
+            padding: 10px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .report-table th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Estilos para páginas de tipo de evento */
+        .event-type-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .event-type-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .event-type-criminal { background-color: var(--danger-color); }
+        .event-type-domestic { background-color: var(--warning-color); }
+        .event-type-traffic { background-color: var(--info-color); }
+        .event-type-fire { background-color: #e67e22; }
+        .event-type-natural { background-color: #9b59b6; }
+        .event-type-other { background-color: var(--secondary-color); }
+
+        .event-type-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-weight: 500;
+        }
+
+        .event-type-description {
+            margin-bottom: 20px;
+        }
+
+        .event-type-description h4 {
+            margin-bottom: 10px;
+        }
+
+        .event-type-description p {
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--secondary-color);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        /* Estilos para relatórios avançados */
+        .report-filters {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .report-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .report-preview {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Estilos para detalhes do módulo */
+        .module-details {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .module-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .module-stat-card {
+            background-color: var(--light-color);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .module-stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .module-stat-label {
+            font-size: 0.8rem;
+            color: var(--secondary-color);
+        }
+
+        /* Estilos para o mapa personalizado */
+        .custom-marker {
+            background: none !important;
+            border: none !important;
+        }
+
+        .leaflet-popup-content {
+            margin: 8px 12px;
+        }
+
+        .leaflet-popup-content h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.1rem;
+        }
+
+        .leaflet-popup-content p {
+            margin: 4px 0;
+            font-size: 0.9rem;
+        }
+
+        /* Adicionar estilos para os modais de visualização e edição */
+        .event-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .event-detail-item {
+            margin-bottom: 10px;
+        }
+        
+        .event-detail-label {
+            font-weight: bold;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .event-detail-value {
+            margin-top: 5px;
+        }
+        
+        .event-description {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: var(--light-color);
+            border-radius: 8px;
+        }
+        
+        .event-image-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .event-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        /* Estilos para mapa offline */
+        .offline-map-notice {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+
+        /* Estilos para opções de salvamento */
+        .save-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .save-option-btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                flex: 0 0 auto;
+            }
+            
+            .map-container {
+                flex-direction: column;
+            }
+            
+            .navigation-panel {
+                flex: 0 0 auto;
+            }
+            
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .filter-group {
+                width: 100%;
+            }
+            
+            .report-options {
+                grid-template-columns: 1fr;
+            }
+
+            .header-content {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .user-info {
+                justify-content: center;
+            }
+
+            .event-details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .save-options {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tree"></i>
+                    Sistema Verde de Eventos
+                </div>
+                <div class="user-info">
+                    <span id="userName">Carregando...</span>
+                    <span class="user-badge" id="userTypeBadge">Operacional</span>
+                    <button class="logout-btn" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Sair
+                    </button>
+                    <button class="theme-toggle" id="themeToggle">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav>
+        <div class="container">
+            <ul class="nav-links">
+                <li><a href="#" class="active" data-section="dashboard">Dashboard</a></li>
+                <li><a href="#" data-section="events">Eventos</a></li>
+                <li><a href="#" data-section="map">Mapa & Navegação</a></li>
+                <li><a href="#" data-section="reports">Relatórios</a></li>
+                <li><a href="#" data-section="analytics">Analíticos</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-content">
+            <aside class="sidebar">
+                <ul class="sidebar-menu">
+                    <li><a href="#" class="active" data-section="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                    <li><a href="#" data-section="events"><i class="fas fa-list"></i> Todos Eventos</a></li>
+                    <li><a href="#" data-section="criminal"><i class="fas fa-shield-alt"></i> Eventos Criminais</a></li>
+                    <li><a href="#" data-section="domestic"><i class="fas fa-home"></i> Acidentes Domésticos</a></li>
+                    <li><a href="#" data-section="traffic"><i class="fas fa-car-crash"></i> Acidentes Rodoviários</a></li>
+                    <li><a href="#" data-section="fire"><i class="fas fa-fire"></i> Incêndios</a></li>
+                    <li><a href="#" data-section="natural"><i class="fas fa-mountain"></i> Desastres Naturais</a></li>
+                    <li><a href="#" data-section="map"><i class="fas fa-map-marked-alt"></i> Navegação</a></li>
+                    <li><a href="#" data-section="reports"><i class="fas fa-chart-bar"></i> Relatórios</a></li>
+                </ul>
+            </aside>
+
+            <main class="content">
+                <!-- Dashboard Section -->
+                <section id="dashboard-section" class="content-section">
+                    <h2 class="section-title">Dashboard Principal</h2>
+                    
+                    <div class="stats-cards">
+                        <div class="stat-card">
+                            <i class="fas fa-calendar-check"></i>
+                            <div class="stat-number" id="totalEvents">0</div>
+                            <div class="stat-label">Total de Eventos</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-clock"></i>
+                            <div class="stat-number" id="pendingEvents">0</div>
+                            <div class="stat-label">Pendentes</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-spinner"></i>
+                            <div class="stat-number" id="progressEvents">0</div>
+                            <div class="stat-label">Em Andamento</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-check-circle"></i>
+                            <div class="stat-number" id="resolvedEvents">0</div>
+                            <div class="stat-label">Resolvidos</div>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">Módulos de Eventos</h3>
+                    <div class="module-grid">
+                        <div class="module-card" data-module="criminal" onclick="showModuleDetails('criminal')">
+                            <i class="fas fa-shield-alt"></i>
+                            <h3>Eventos Criminais</h3>
+                            <p>Roubos, assaltos, vandalismo e outros crimes</p>
+                            <small id="criminalCount">0 eventos</small>
+                        </div>
+                        <div class="module-card" data-module="domestic" onclick="showModuleDetails('domestic')">
+                            <i class="fas fa-home"></i>
+                            <h3>Acidentes Domésticos</h3>
+                            <p>Quedas, queimaduras, intoxicações em residências</p>
+                            <small id="domesticCount">0 eventos</small>
+                        </div>
+                        <div class="module-card" data-module="traffic" onclick="showModuleDetails('traffic')">
+                            <i class="fas fa-car-crash"></i>
+                            <h3>Acidentes Rodoviários</h3>
+                            <p>Colisões, atropelamentos, avarias nas vias</p>
+                            <small id="trafficCount">0 eventos</small>
+                        </div>
+                        <div class="module-card" data-module="fire" onclick="showModuleDetails('fire')">
+                            <i class="fas fa-fire"></i>
+                            <h3>Incêndios</h3>
+                            <p>Incêndios florestais, urbanos e industriais</p>
+                            <small id="fireCount">0 eventos</small>
+                        </div>
+                        <div class="module-card" data-module="natural" onclick="showModuleDetails('natural')">
+                            <i class="fas fa-mountain"></i>
+                            <h3>Desastres Naturais</h3>
+                            <p>Inundações, tempestades, secas e terramotos</p>
+                            <small id="naturalCount">0 eventos</small>
+                        </div>
+                        <div class="module-card" data-module="other" onclick="showModuleDetails('other')">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <h3>Outros Eventos</h3>
+                            <p>Eventos diversos não categorizados</p>
+                            <small id="otherCount">0 eventos</small>
+                        </div>
+                    </div>
+
+                    <!-- Detalhes do Módulo -->
+                    <div id="module-details" class="module-details" style="display: none;">
+                        <div class="section-header">
+                            <h3 id="module-details-title">Detalhes do Módulo</h3>
+                            <button class="btn btn-primary" onclick="generateModulePDF()">
+                                <i class="fas fa-file-pdf"></i> Gerar Relatório PDF
+                            </button>
+                        </div>
+                        
+                        <div class="module-stats" id="module-stats">
+                            <!-- Estatísticas serão carregadas aqui -->
+                        </div>
+                        
+                        <div id="module-events-table">
+                            <!-- Tabela de eventos será carregada aqui -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Events Section -->
+                <section id="events-section" class="content-section" style="display: none;">
+                    <div class="section-header">
+                        <h2 class="section-title">Gestão de Eventos</h2>
+                        <button class="btn btn-primary" id="addEventBtn">
+                            <i class="fas fa-plus"></i> Adicionar Evento
+                        </button>
+                    </div>
+                    
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label for="filterType">Tipo de Evento</label>
+                            <select id="filterType">
+                                <option value="">Todos</option>
+                                <option value="criminal">Eventos Criminais</option>
+                                <option value="domestic">Acidentes Domésticos</option>
+                                <option value="traffic">Acidentes Rodoviários</option>
+                                <option value="fire">Incêndios</option>
+                                <option value="natural">Desastres Naturais</option>
+                                <option value="other">Outros</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterStatus">Status</label>
+                            <select id="filterStatus">
+                                <option value="">Todos</option>
+                                <option value="pendente">Pendente</option>
+                                <option value="andamento">Em Andamento</option>
+                                <option value="resolvido">Resolvido</option>
+                                <option value="arquivado">Arquivado</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterDate">Data</label>
+                            <input type="date" id="filterDate">
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-primary" onclick="loadEvents()">
+                                <i class="fas fa-search"></i> Filtrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="eventsTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tipo</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsTableBody">
+                                <!-- Events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Criminal Events Section -->
+                <section id="criminal-section" class="content-section" style="display: none;">
+                    <div class="event-type-header">
+                        <h2><i class="fas fa-shield-alt"></i> Eventos Criminais</h2>
+                        <span class="event-type-badge event-type-criminal">Criminal</span>
+                    </div>
+                    
+                    <div class="event-type-info">
+                        <div class="info-item">
+                            <span class="info-label">Total de Eventos</span>
+                            <span class="info-value" id="criminal-total">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Pendentes</span>
+                            <span class="info-value" id="criminal-pending">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Em Andamento</span>
+                            <span class="info-value" id="criminal-progress">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Resolvidos</span>
+                            <span class="info-value" id="criminal-resolved">0</span>
+                        </div>
+                    </div>
+
+                    <div class="event-type-description">
+                        <h4>Sobre Eventos Criminais</h4>
+                        <p>Esta categoria inclui todos os tipos de atividades criminosas reportadas, como roubos, assaltos, vandalismo, crimes cibernéticos e outros incidentes relacionados à segurança pública.</p>
+                    </div>
+
+                    <div id="criminalTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="criminalTableBody">
+                                <!-- Criminal events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Domestic Events Section -->
+                <section id="domestic-section" class="content-section" style="display: none;">
+                    <div class="event-type-header">
+                        <h2><i class="fas fa-home"></i> Acidentes Domésticos</h2>
+                        <span class="event-type-badge event-type-domestic">Doméstico</span>
+                    </div>
+                    
+                    <div class="event-type-info">
+                        <div class="info-item">
+                            <span class="info-label">Total de Eventos</span>
+                            <span class="info-value" id="domestic-total">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Pendentes</span>
+                            <span class="info-value" id="domestic-pending">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Em Andamento</span>
+                            <span class="info-value" id="domestic-progress">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Resolvidos</span>
+                            <span class="info-value" id="domestic-resolved">0</span>
+                        </div>
+                    </div>
+
+                    <div class="event-type-description">
+                        <h4>Sobre Acidentes Domésticos</h4>
+                        <p>Acidentes ocorridos em ambiente residencial incluindo quedas, queimaduras, intoxicações, acidentes com eletricidade e outros incidentes domésticos.</p>
+                    </div>
+
+                    <div id="domesticTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="domesticTableBody">
+                                <!-- Domestic events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+
+                <!-- Traffic Events Section -->
+                <section id="traffic-section" class="content-section" style="display: none;">
+                    <div class="event-type-header">
+                        <h2><i class="fas fa-car-crash"></i> Acidentes Rodoviários</h2>
+                        <span class="event-type-badge event-type-traffic">Rodoviário</span>
+                    </div>
+                    
+                    <div class="event-type-info">
+                        <div class="info-item">
+                            <span class="info-label">Total de Eventos</span>
+                            <span class="info-value" id="traffic-total">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Pendentes</span>
+                            <span class="info-value" id="traffic-pending">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Em Andamento</span>
+                            <span class="info-value" id="traffic-progress">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Resolvidos</span>
+                            <span class="info-value" id="traffic-resolved">0</span>
+                        </div>
+                    </div>
+
+                    <div class="event-type-description">
+                        <h4>Sobre Acidentes Rodoviários</h4>
+                        <p>Incidentes ocorridos nas vias públicas incluindo colisões, atropelamentos, capotamentos, avarias e outros problemas relacionados ao trânsito.</p>
+                    </div>
+
+                    <div id="trafficTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trafficTableBody">
+                                <!-- Traffic events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Fire Events Section -->
+                <section id="fire-section" class="content-section" style="display: none;">
+                    <div class="event-type-header">
+                        <h2><i class="fas fa-fire"></i> Incêndios</h2>
+                        <span class="event-type-badge event-type-fire">Incêndio</span>
+                    </div>
+                    
+                    <div class="event-type-info">
+                        <div class="info-item">
+                            <span class="info-label">Total de Eventos</span>
+                            <span class="info-value" id="fire-total">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Pendentes</span>
+                            <span class="info-value" id="fire-pending">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Em Andamento</span>
+                            <span class="info-value" id="fire-progress">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Resolvidos</span>
+                            <span class="info-value" id="fire-resolved">0</span>
+                        </div>
+                    </div>
+
+                    <div class="event-type-description">
+                        <h4>Sobre Incêndios</h4>
+                        <p>Incêndios de diversos tipos incluindo incêndios florestais, urbanos, industriais e residenciais que requerem intervenção dos bombeiros.</p>
+                    </div>
+
+                    <div id="fireTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fireTableBody">
+                                <!-- Fire events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Natural Events Section -->
+                <section id="natural-section" class="content-section" style="display: none;">
+                    <div class="event-type-header">
+                        <h2><i class="fas fa-mountain"></i> Desastres Naturais</h2>
+                        <span class="event-type-badge event-type-natural">Natural</span>
+                    </div>
+                    
+                    <div class="event-type-info">
+                        <div class="info-item">
+                            <span class="info-label">Total de Eventos</span>
+                            <span class="info-value" id="natural-total">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Pendentes</span>
+                            <span class="info-value" id="natural-pending">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Em Andamento</span>
+                            <span class="info-value" id="natural-progress">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Resolvidos</span>
+                            <span class="info-value" id="natural-resolved">0</span>
+                        </div>
+                    </div>
+
+                    <div class="event-type-description">
+                        <h4>Sobre Desastres Naturais</h4>
+                        <p>Eventos relacionados a fenómenos naturais como inundações, tempestades, secas, terramotos e outros desastres ambientais.</p>
+                    </div>
+
+                    <div id="naturalTableContainer">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descrição</th>
+                                    <th>Localização</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="naturalTableBody">
+                                <!-- Natural events will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Map Section -->
+                <section id="map-section" class="content-section" style="display: none;">
+                    <h2 class="section-title">Mapa & Navegação para Eventos</h2>
+                    <p>Selecione um evento no mapa para iniciar a navegação com instruções por voz</p>
+                    
+                    <div class="map-container">
+                        <div id="map"></div>
+                        <div class="navigation-panel">
+                            <div class="navigation-info">
+                                <h4><i class="fas fa-route"></i> Navegação</h4>
+                                <p id="navigationStatus">Selecione um destino no mapa</p>
+                                <div id="routeInfo" style="display: none;">
+                                    <p><strong>Destino:</strong> <span id="destination">-</span></p>
+                                    <p><strong>Distância:</strong> <span id="distance">-</span></p>
+                                    <p><strong>Tempo estimado:</strong> <span id="duration">-</span></p>
+                                </div>
+                            </div>
+                            <div class="navigation-controls">
+                                <button id="startNavigation" class="btn btn-primary" disabled>
+                                    <i class="fas fa-play"></i> Iniciar Navegação
+                                </button>
+                                <button id="stopNavigation" class="btn btn-danger" disabled>
+                                    <i class="fas fa-stop"></i> Parar Navegação
+                                </button>
+                                <button id="testVoice" class="btn btn-warning">
+                                    <i class="fas fa-volume-up"></i> Testar Voz
+                                </button>
+                            </div>
+                            <div class="voice-controls">
+                                <div class="voice-status" id="voiceStatus">
+                                    Sistema de voz pronto
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="module-grid" style="margin-top: 20px;">
+                        <div class="module-card" data-event="Maputo" onclick="navigateToCity('Maputo')">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Maputo</h3>
+                            <p>Capital de Moçambique</p>
+                            <small>5 eventos ativos</small>
+                        </div>
+                        <div class="module-card" data-event="Beira" onclick="navigateToCity('Beira')">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Beira</h3>
+                            <p>Segunda maior cidade</p>
+                            <small>4 eventos ativos</small>
+                        </div>
+                        <div class="module-card" data-event="Nampula" onclick="navigateToCity('Nampula')">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Nampula</h3>
+                            <p>Maior cidade do norte</p>
+                            <small>2 eventos ativos</small>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Reports Section -->
+                <section id="reports-section" class="content-section" style="display: none;">
+                    <h2 class="section-title">Sistema de Relatórios Avançados</h2>
+                    <p>Gere e exporte relatórios detalhados para cada tipo de evento</p>
+                    
+                    <div class="report-filters">
+                        <h3>Configurações do Relatório</h3>
+                        <div class="report-options">
+                            <div class="form-group">
+                                <label for="reportType">Tipo de Relatório</label>
+                                <select id="reportType">
+                                    <option value="summary">Resumo Geral</option>
+                                    <option value="criminal">Eventos Criminais</option>
+                                    <option value="domestic">Acidentes Domésticos</option>
+                                    <option value="traffic">Acidentes Rodoviários</option>
+                                    <option value="fire">Incêndios</option>
+                                    <option value="natural">Desastres Naturais</option>
+                                    <option value="custom">Personalizado</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="reportFormat">Formato</label>
+                                <select id="reportFormat">
+                                    <option value="pdf">PDF</option>
+                                    <option value="excel">Excel</option>
+                                    <option value="csv">CSV</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="dateFrom">Data Inicial</label>
+                                <input type="date" id="dateFrom">
+                            </div>
+                            <div class="form-group">
+                                <label for="dateTo">Data Final</label>
+                                <input type="date" id="dateTo">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary" onclick="generateReport()">
+                                <i class="fas fa-cog"></i> Gerar Relatório
+                            </button>
+                            <button class="btn btn-success" onclick="previewReport()">
+                                <i class="fas fa-eye"></i> Pré-visualizar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="report-preview" id="reportPreview" style="display: none;">
+                        <h4>Pré-visualização do Relatório</h4>
+                        <div id="previewContent">
+                            <!-- Preview content will be loaded here -->
+                        </div>
+                        <div class="save-options">
+                            <button class="btn btn-primary save-option-btn" onclick="saveReportToDevice('pdf')">
+                                <i class="fas fa-file-pdf"></i> Salvar PDF
+                            </button>
+                            <button class="btn btn-success save-option-btn" onclick="saveReportToDevice('excel')">
+                                <i class="fas fa-file-excel"></i> Salvar Excel
+                            </button>
+                            <button class="btn btn-info save-option-btn" onclick="saveReportToDevice('csv')">
+                                <i class="fas fa-file-csv"></i> Salvar CSV
+                            </button>
+                            <button class="btn btn-warning save-option-btn" onclick="saveReportToDevice('json')">
+                                <i class="fas fa-file-code"></i> Salvar JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="module-grid">
+                        <div class="module-card" onclick="quickReport('criminal', 'pdf')">
+                            <i class="fas fa-file-pdf"></i>
+                            <h3>Relatório Criminal PDF</h3>
+                            <p>Estatísticas criminais em formato PDF</p>
+                            <small>Download imediato</small>
+                        </div>
+                        <div class="module-card" onclick="quickReport('domestic', 'excel')">
+                            <i class="fas fa-file-excel"></i>
+                            <h3>Relatório Doméstico Excel</h3>
+                            <p>Acidentes domésticos em Excel</p>
+                            <small>Planilha editável</small>
+                        </div>
+                        <div class="module-card" onclick="quickReport('traffic', 'csv')">
+                            <i class="fas fa-file-csv"></i>
+                            <h3>Relatório Rodoviário CSV</h3>
+                            <p>Dados de trânsito em CSV</p>
+                            <small>Compatível com vários sistemas</small>
+                        </div>
+                    </div>
+
+                    <!-- Criminal Report -->
+                    <div id="criminal-report" class="report-section">
+                        <div class="report-header">
+                            <h3>Relatório de Eventos Criminais</h3>
+                            <div class="report-actions">
+                                <button class="btn btn-primary" onclick="generatePDF('criminal')">
+                                    <i class="fas fa-download"></i> PDF
+                                </button>
+                                <button class="btn btn-success" onclick="generateExcel('criminal')">
+                                    <i class="fas fa-file-excel"></i> Excel
+                                </button>
+                                <button class="btn btn-info" onclick="generateCSV('criminal')">
+                                    <i class="fas fa-file-csv"></i> CSV
+                                </button>
+                                <button class="btn btn-warning" onclick="saveReportToDevice('json', 'criminal')">
+                                    <i class="fas fa-save"></i> Salvar JSON
+                                </button>
+                            </div>
+                        </div>
+                        <div class="report-content">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo de Crime</th>
+                                        <th>Quantidade</th>
+                                        <th>Taxa Resolução</th>
+                                        <th>Área Mais Afetada</th>
+                                        <th>Tendência</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Roubo</td>
+                                        <td>18</td>
+                                        <td>65%</td>
+                                        <td>Centro Urbano</td>
+                                        <td><span style="color: var(--success-color)">↓ 12%</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Assalto</td>
+                                        <td>12</td>
+                                        <td>45%</td>
+                                        <td>Zona Comercial</td>
+                                        <td><span style="color: var(--danger-color)">↑ 8%</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Vandalismo</td>
+                                        <td>8</td>
+                                        <td>72%</td>
+                                        <td>Subúrbios</td>
+                                        <td><span style="color: var(--success-color)">↓ 5%</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Analytics Section -->
+                <section id="analytics-section" class="content-section" style="display: none;">
+                    <h2 class="section-title">Análises e Estatísticas</h2>
+                    <p>Visualizações avançadas e análise de dados</p>
+                    
+                    <div class="charts-container">
+                        <div class="chart-container">
+                            <canvas id="analyticsChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Event Modal -->
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Adicionar Novo Evento</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="eventForm" enctype="multipart/form-data">
+                    <input type="hidden" id="eventId" name="id">
+                    <div class="form-group">
+                        <label for="eventType">Tipo de Evento *</label>
+                        <select id="eventType" name="tipo" required>
+                            <option value="">Selecione o tipo</option>
+                            <option value="criminal">Evento Criminal</option>
+                            <option value="domestic">Acidente Doméstico</option>
+                            <option value="traffic">Acidente Rodoviário</option>
+                            <option value="fire">Incêndio</option>
+                            <option value="natural">Desastre Natural</option>
+                            <option value="other">Outro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventTitle">Título *</label>
+                        <input type="text" id="eventTitle" name="titulo" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDescription">Descrição *</label>
+                        <textarea id="eventDescription" name="descricao" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventLocation">Localização *</label>
+                        <input type="text" id="eventLocation" name="localizacao" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventProvince">Província *</label>
+                        <select id="eventProvince" name="provincia" required>
+                            <option value="">Selecione a província</option>
+                            <option value="maputo">Maputo</option>
+                            <option value="gaza">Gaza</option>
+                            <option value="inhambane">Inhambane</option>
+                            <option value="sofala">Sofala</option>
+                            <option value="manica">Manica</option>
+                            <option value="tete">Tete</option>
+                            <option value="zambezia">Zambézia</option>
+                            <option value="nampula">Nampula</option>
+                            <option value="cabo_delgado">Cabo Delgado</option>
+                            <option value="niassa">Niassa</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDate">Data de Ocorrência *</label>
+                        <input type="datetime-local" id="eventDate" name="data_ocorrencia" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventStatus">Status *</label>
+                        <select id="eventStatus" name="status" required>
+                            <option value="pendente">Pendente</option>
+                            <option value="andamento">Em Andamento</option>
+                            <option value="resolvido">Resolvido</option>
+                            <option value="arquivado">Arquivado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventImage">Imagem (opcional)</label>
+                        <input type="file" id="eventImage" name="imagem" accept="image/*">
+                        <img id="imagePreview" class="image-preview" src="" alt="Prévia da imagem">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Evento</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Event Modal -->
+    <div class="modal" id="viewEventModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="viewModalTitle">Detalhes do Evento</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="viewEventContent">
+                    <!-- Event details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>Sistema Verde de Gestão de Eventos &copy; 2024 - Com Navegação por Voz e Relatórios</p>
+        </div>
+    </footer>
+
+    <script>
+        // ===== VERIFICAÇÃO DE AUTENTICAÇÃO =====
+        function checkAuthentication() {
+            const currentUser = localStorage.getItem('currentUser');
+            
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            
+            try {
+                return JSON.parse(currentUser);
+            } catch (e) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+                return null;
+            }
+        }
+
+        const currentUser = checkAuthentication();
+        if (!currentUser) {
+            throw new Error('Usuário não autenticado');
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair do sistema?')) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            }
+        }
+
+        // ===== VARIÁVEIS GLOBAIS =====
+        let currentEvents = [];
+        let currentEditingId = null;
+        let map;
+        let selectedEventMarker = null;
+        let navigationActive = false;
+        let speechSynthesis = window.speechSynthesis;
+        let currentModule = null;
+        let tileLayerOffline; // Para mapa offline
+        let currentReportData = null; // Para armazenar dados do relatório atual
+
+        // ===== DADOS DE EXEMPLO (fallback) =====
+        const sampleEvents = [
+            {
+                id: 1,
+                tipo: 'criminal',
+                titulo: 'Roubo a residência',
+                descricao: 'Roubo ocorrido durante a noite com arrombamento de porta. Os assaltantes levaram eletrodomésticos e joias.',
+                localizacao: 'Bairro Central, Maputo',
+                provincia: 'maputo',
+                data_ocorrencia: '2024-01-15 22:30:00',
+                status: 'pendente',
+                created_at: '2024-01-15 22:35:00',
+                imagem_base64: null
+            },
+            {
+                id: 2,
+                tipo: 'traffic',
+                titulo: 'Colisão frontal',
+                descricao: 'Colisão entre dois veículos na EN1 com feridos graves. Um dos condutores foi transportado para o hospital.',
+                localizacao: 'EN1, Km 12, Matola',
+                provincia: 'maputo',
+                data_ocorrencia: '2024-01-16 08:15:00',
+                status: 'andamento',
+                created_at: '2024-01-16 08:20:00',
+                imagem_base64: null
+            },
+            {
+                id: 3,
+                tipo: 'fire',
+                titulo: 'Incêndio em armazém',
+                descricao: 'Incêndio de grandes proporções em armazém industrial. Várias equipas de bombeiros no local.',
+                localizacao: 'Zona Industrial, Beira',
+                provincia: 'sofala',
+                data_ocorrencia: '2024-01-14 14:20:00',
+                status: 'resolvido',
+                created_at: '2024-01-14 14:25:00',
+                imagem_base64: null
+            }
+        ];
+
+        // ===== FUNÇÕES PARA API =====
+        async function apiRequest(endpoint, options = {}) {
+            try {
+                const baseUrl = './api/';
+                const url = baseUrl + endpoint;
+                
+                console.log('🌐 Fazendo requisição para:', url);
+
+                const config = {
+                    method: options.method || 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                };
+
+                // Adicionar corpo da requisição se existir
+                if (options.body && !(options.body instanceof FormData)) {
+                    config.body = JSON.stringify(options.body);
+                }
+
+                const response = await fetch(url, config);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Erro na requisição API:', error);
+                // Em caso de erro, usar dados de exemplo
+                console.log('Usando dados de exemplo devido a erro na API');
+                return getSampleData(endpoint, options);
+            }
+        }
+
+        // Função para retornar dados de exemplo quando a API falha
+        function getSampleData(endpoint, options) {
+            switch(endpoint) {
+                case 'stats.php':
+                    return {
+                        success: true,
+                        data: {
+                            geral: {
+                                total: sampleEvents.length,
+                                pendentes: sampleEvents.filter(e => e.status === 'pendente').length,
+                                andamento: sampleEvents.filter(e => e.status === 'andamento').length,
+                                resolvidos: sampleEvents.filter(e => e.status === 'resolvido').length
+                            },
+                            por_tipo: {
+                                criminal: { total: sampleEvents.filter(e => e.tipo === 'criminal').length },
+                                domestic: { total: sampleEvents.filter(e => e.tipo === 'domestic').length },
+                                traffic: { total: sampleEvents.filter(e => e.tipo === 'traffic').length },
+                                fire: { total: sampleEvents.filter(e => e.tipo === 'fire').length },
+                                natural: { total: sampleEvents.filter(e => e.tipo === 'natural').length },
+                                other: { total: sampleEvents.filter(e => e.tipo === 'other').length }
+                            }
+                        }
+                    };
+                case 'events.php':
+                    let filteredEvents = [...sampleEvents];
+                    
+                    // Aplicar filtros
+                    if (options && options.method === 'GET') {
+                        const urlParams = new URLSearchParams(endpoint.split('?')[1]);
+                        const tipo = urlParams.get('tipo');
+                        const status = urlParams.get('status');
+                        const data = urlParams.get('data');
+                        
+                        if (tipo) filteredEvents = filteredEvents.filter(e => e.tipo === tipo);
+                        if (status) filteredEvents = filteredEvents.filter(e => e.status === status);
+                        if (data) {
+                            filteredEvents = filteredEvents.filter(e => {
+                                const eventDate = new Date(e.data_ocorrencia).toISOString().split('T')[0];
+                                return eventDate === data;
+                            });
+                        }
+                    }
+                    
+                    return {
+                        success: true,
+                        data: filteredEvents
+                    };
+                default:
+                    return { success: false, message: 'Endpoint não encontrado' };
+            }
+        }
+
+        // ===== FUNÇÕES AUXILIARES =====
+        function getEventTypeLabel(tipo) {
+            const tipos = {
+                'criminal': 'Evento Criminal',
+                'domestic': 'Acidente Doméstico',
+                'traffic': 'Acidente Rodoviário',
+                'fire': 'Incêndio',
+                'natural': 'Desastre Natural',
+                'other': 'Outro'
+            };
+            return tipos[tipo] || tipo;
+        }
+
+        function getStatusLabel(status) {
+            const statusLabels = {
+                'pendente': 'Pendente',
+                'andamento': 'Em Andamento',
+                'resolvido': 'Resolvido',
+                'arquivado': 'Arquivado'
+            };
+            return statusLabels[status] || status;
+        }
+
+        function getProvinceLabel(provincia) {
+            const provinces = {
+                'maputo': 'Maputo',
+                'gaza': 'Gaza',
+                'inhambane': 'Inhambane',
+                'sofala': 'Sofala',
+                'manica': 'Manica',
+                'tete': 'Tete',
+                'zambezia': 'Zambézia',
+                'nampula': 'Nampula',
+                'cabo_delgado': 'Cabo Delgado',
+                'niassa': 'Niassa'
+            };
+            return provinces[provincia] || provincia;
+        }
+
+        function formatDateTime(dateTimeString) {
+            const date = new Date(dateTimeString);
+            return date.toLocaleString('pt-BR');
+        }
+
+        function showNotification(message, type = 'info') {
+            // Criar notificação
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 5px;
+                color: white;
+                z-index: 10000;
+                font-weight: bold;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                max-width: 300px;
+                transition: all 0.3s ease;
+            `;
+            
+            const colors = {
+                success: '#28a745',
+                error: '#dc3545',
+                warning: '#ffc107',
+                info: '#17a2b8'
+            };
+            
+            notification.style.backgroundColor = colors[type] || colors.info;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Remover após 5 segundos
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 5000);
+        }
+
+        // ===== CARREGAMENTO DE DADOS =====
+        async function loadDashboardData() {
+            try {
+                const data = await apiRequest('stats.php');
+                if (data.success) {
+                    const stats = data.data.geral;
+                    const tipos = data.data.por_tipo;
+                    
+                    // Atualizar estatísticas gerais
+                    document.getElementById('totalEvents').textContent = stats.total || 0;
+                    document.getElementById('pendingEvents').textContent = stats.pendentes || 0;
+                    document.getElementById('progressEvents').textContent = stats.andamento || 0;
+                    document.getElementById('resolvedEvents').textContent = stats.resolvidos || 0;
+                    
+                    // Atualizar contadores dos módulos
+                    document.getElementById('criminalCount').textContent = `${tipos.criminal?.total || 0} eventos`;
+                    document.getElementById('domesticCount').textContent = `${tipos.domestic?.total || 0} eventos`;
+                    document.getElementById('trafficCount').textContent = `${tipos.traffic?.total || 0} eventos`;
+                    document.getElementById('fireCount').textContent = `${tipos.fire?.total || 0} eventos`;
+                    document.getElementById('naturalCount').textContent = `${tipos.natural?.total || 0} eventos`;
+                    document.getElementById('otherCount').textContent = `${tipos.other?.total || 0} eventos`;
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dashboard:', error);
+                showNotification('Erro ao carregar dados do dashboard', 'error');
+            }
+        }
+
+        async function loadEvents(filterType = null) {
+            try {
+                let url = 'events.php';
+                const params = new URLSearchParams();
+                
+                if (filterType && filterType !== 'events') {
+                    params.append('tipo', filterType);
+                }
+                
+                if (document.getElementById('filterType')?.value) {
+                    params.append('tipo', document.getElementById('filterType').value);
+                }
+                
+                if (document.getElementById('filterStatus')?.value) {
+                    params.append('status', document.getElementById('filterStatus').value);
+                }
+                
+                if (document.getElementById('filterDate')?.value) {
+                    params.append('data', document.getElementById('filterDate').value);
+                }
+                
+                if (params.toString()) {
+                    url += '?' + params.toString();
+                }
+                
+                const data = await apiRequest(url);
+                if (data.success) {
+                    currentEvents = data.data;
+                    displayEvents(currentEvents, 'eventsTableBody');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar eventos:', error);
+                showNotification('Erro ao carregar eventos', 'error');
+            }
+        }
+
+        async function loadEventsByType(type) {
+            try {
+                const data = await apiRequest(`events.php?tipo=${type}`);
+                if (data.success) {
+                    const events = data.data;
+                    
+                    // Atualizar estatísticas
+                    document.getElementById(`${type}-total`).textContent = events.length;
+                    document.getElementById(`${type}-pending`).textContent = events.filter(e => e.status === 'pendente').length;
+                    document.getElementById(`${type}-progress`).textContent = events.filter(e => e.status === 'andamento').length;
+                    document.getElementById(`${type}-resolved`).textContent = events.filter(e => e.status === 'resolvido').length;
+                    
+                    // Mostrar eventos na tabela específica
+                    displayEvents(events, `${type}TableBody`);
+                }
+            } catch (error) {
+                console.error(`Erro ao carregar eventos ${type}:`, error);
+                showNotification(`Erro ao carregar eventos ${type}`, 'error');
+            }
+        }
+
+        async function saveEvent() {
+            const form = document.getElementById('eventForm');
+            const formData = new FormData(form);
+            
+            const eventData = {
+                tipo: formData.get('tipo'),
+                titulo: formData.get('titulo'),
+                descricao: formData.get('descricao'),
+                localizacao: formData.get('localizacao'),
+                provincia: formData.get('provincia'),
+                data_ocorrencia: formData.get('data_ocorrencia'),
+                status: formData.get('status'),
+                imagem_base64: document.getElementById('imagePreview').src || null,
+                created_by: currentUser ? currentUser.id : 1
+            };
+            
+            if (currentEditingId) {
+                eventData.id = currentEditingId;
+            }
+            
+            try {
+                const endpoint = currentEditingId ? `events.php?id=${currentEditingId}` : 'events.php';
+                const method = currentEditingId ? 'PUT' : 'POST';
+                
+                const data = await apiRequest(endpoint, {
+                    method: method,
+                    body: eventData
+                });
+                
+                if (data.success) {
+                    showNotification(`Evento ${currentEditingId ? 'atualizado' : 'criado'} com sucesso!`, 'success');
+                    closeModal();
+                    loadEvents();
+                    loadDashboardData();
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                console.error('Erro ao salvar evento:', error);
+                showNotification('Erro ao salvar evento', 'error');
+            }
+        }
+
+        async function deleteEvent(eventId) {
+            if (!confirm('Tem certeza que deseja eliminar este evento?')) {
+                return;
+            }
+            
+            try {
+                const data = await apiRequest(`events.php?id=${eventId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (data.success) {
+                    showNotification('Evento eliminado com sucesso!', 'success');
+                    loadEvents();
+                    loadDashboardData();
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                console.error('Erro ao eliminar evento:', error);
+                showNotification('Erro ao eliminar evento', 'error');
+            }
+        }
+
+        // ===== INICIALIZAÇÃO DA APLICAÇÃO =====
+        document.addEventListener('DOMContentLoaded', function() {
+            displayUserInfo();
+            initializeTheme();
+            initializeNavigation();
+            initializeEventModal();
+            initializeMap();
+            loadDashboardData();
+            loadEvents();
+            initializeVoiceControls();
+            handleExternalResources();
+            
+            // Inicializar modal de visualização
+            initializeViewModal();
+        });
+
+        function displayUserInfo() {
+            if (currentUser) {
+                document.getElementById('userName').textContent = currentUser.name;
+                
+                const userTypeBadges = {
+                    'operacional': { text: 'Operacional', color: '#3498db' },
+                    'supervisor': { text: 'Supervisor', color: '#f39c12' },
+                    'gerencial': { text: 'Gerencial', color: '#9b59b6' }
+                };
+                
+                const badge = userTypeBadges[currentUser.userType];
+                if (badge) {
+                    document.getElementById('userTypeBadge').textContent = badge.text;
+                    document.getElementById('userTypeBadge').style.backgroundColor = badge.color;
+                }
+            }
+        }
+
+        // ===== TEMA =====
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+            }
+            
+            themeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                if (document.body.classList.contains('dark-mode')) {
+                    themeIcon.classList.remove('fa-moon');
+                    themeIcon.classList.add('fa-sun');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    themeIcon.classList.remove('fa-sun');
+                    themeIcon.classList.add('fa-moon');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        }
+
+        // ===== NAVEGAÇÃO - CORRIGIDA =====
+        function initializeNavigation() {
+            const navLinks = document.querySelectorAll('.nav-links a, .sidebar-menu a');
+            const contentSections = document.querySelectorAll('.content-section');
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetSection = this.getAttribute('data-section');
+                    
+                    // Atualizar navegação ativa
+                    navLinks.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Esconder todas as seções
+                    contentSections.forEach(section => {
+                        section.style.display = 'none';
+                    });
+                    
+                    // Mostrar seção alvo
+                    const targetElement = document.getElementById(`${targetSection}-section`);
+                    if (targetElement) {
+                        targetElement.style.display = 'block';
+                        
+                        // Esconder detalhes do módulo quando mudar de seção
+                        document.getElementById('module-details').style.display = 'none';
+                        
+                        // Carregar dados específicos para cada seção
+                        switch(targetSection) {
+                            case 'dashboard':
+                                loadDashboardData();
+                                break;
+                            case 'events':
+                                loadEvents();
+                                break;
+                            case 'criminal':
+                                loadEventsByType('criminal');
+                                break;
+                            case 'domestic':
+                                loadEventsByType('domestic');
+                                break;
+                            case 'traffic':
+                                loadEventsByType('traffic');
+                                break;
+                            case 'fire':
+                                loadEventsByType('fire');
+                                break;
+                            case 'natural':
+                                loadEventsByType('natural');
+                                break;
+                            case 'map':
+                                initializeMap();
+                                break;
+                            case 'analytics':
+                                initializeAnalytics();
+                                break;
+                            case 'reports':
+                                // Já está carregado por padrão
+                                break;
+                        }
+                    }
+                });
+            });
+
+            // Clique nos módulos do dashboard
+            document.querySelectorAll('.module-card[data-module]').forEach(card => {
+                card.addEventListener('click', function() {
+                    const moduleType = this.dataset.module;
+                    showModuleDetails(moduleType);
+                });
+            });
+
+            // Clique nos eventos do mapa
+            document.querySelectorAll('.module-card[data-event]').forEach(card => {
+                card.addEventListener('click', function() {
+                    const eventId = this.dataset.event;
+                    selectEventOnMap(eventId);
+                });
+            });
+        }
+
+        // ===== FUNÇÕES PARA MÓDULOS =====
+        function showModuleDetails(moduleType) {
+            currentModule = moduleType;
+            const moduleDetails = document.getElementById('module-details');
+            const moduleTitle = document.getElementById('module-details-title');
+            
+            // Mostrar a seção de detalhes
+            moduleDetails.style.display = 'block';
+            
+            // Configurar título
+            const moduleNames = {
+                'criminal': 'Eventos Criminais',
+                'domestic': 'Acidentes Domésticos',
+                'traffic': 'Acidentes Rodoviários',
+                'fire': 'Incêndios',
+                'natural': 'Desastres Naturais',
+                'other': 'Outros Eventos'
+            };
+            
+            moduleTitle.textContent = moduleNames[moduleType] || 'Detalhes do Módulo';
+            
+            // Carregar estatísticas do módulo
+            loadModuleStats(moduleType);
+            
+            // Carregar eventos do módulo
+            loadModuleEvents(moduleType);
+            
+            // Scroll para a seção de detalhes
+            moduleDetails.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function loadModuleStats(moduleType) {
+            const moduleEvents = currentEvents.filter(event => event.tipo === moduleType);
+            const statsContainer = document.getElementById('module-stats');
+            
+            const stats = {
+                total: moduleEvents.length,
+                pendentes: moduleEvents.filter(e => e.status === 'pendente').length,
+                andamento: moduleEvents.filter(e => e.status === 'andamento').length,
+                resolvidos: moduleEvents.filter(e => e.status === 'resolvido').length
+            };
+            
+            statsContainer.innerHTML = `
+                <div class="module-stat-card">
+                    <div class="module-stat-number">${stats.total}</div>
+                    <div class="module-stat-label">Total</div>
+                </div>
+                <div class="module-stat-card">
+                    <div class="module-stat-number">${stats.pendentes}</div>
+                    <div class="module-stat-label">Pendentes</div>
+                </div>
+                <div class="module-stat-card">
+                    <div class="module-stat-number">${stats.andamento}</div>
+                    <div class="module-stat-label">Em Andamento</div>
+                </div>
+                <div class="module-stat-card">
+                    <div class="module-stat-number">${stats.resolvidos}</div>
+                    <div class="module-stat-label">Resolvidos</div>
+                </div>
+            `;
+        }
+
+        function loadModuleEvents(moduleType) {
+            const moduleEvents = currentEvents.filter(event => event.tipo === moduleType);
+            const eventsContainer = document.getElementById('module-events-table');
+            
+            if (moduleEvents.length === 0) {
+                eventsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Nenhum evento encontrado para este módulo</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            eventsContainer.innerHTML = `
+                <h4 style="margin-bottom: 15px;">Eventos Recentes</h4>
+                <table class="events-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Descrição</th>
+                            <th>Localização</th>
+                            <th>Data</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${moduleEvents.map(event => `
+                            <tr>
+                                <td>EV-${event.id.toString().padStart(3, '0')}</td>
+                                <td>
+                                    <strong>${event.titulo}</strong><br>
+                                    <small>${event.descricao.substring(0, 50)}...</small>
+                                </td>
+                                <td>${event.localizacao}<br><small>${getProvinceLabel(event.provincia)}</small></td>
+                                <td>${formatDateTime(event.data_ocorrencia)}</td>
+                                <td><span class="status-badge status-${event.status}">${getStatusLabel(event.status)}</span></td>
+                                <td class="action-buttons">
+                                    <button class="btn btn-info btn-sm" onclick="viewEvent(${event.id})" title="Visualizar">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-warning btn-sm" onclick="editEvent(${event.id})" title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function generateModulePDF() {
+            if (!currentModule) return;
+            
+            const moduleEvents = currentEvents.filter(event => event.tipo === currentModule);
+            const moduleNames = {
+                'criminal': 'Eventos Criminais',
+                'domestic': 'Acidentes Domésticos',
+                'traffic': 'Acidentes Rodoviários',
+                'fire': 'Incêndios',
+                'natural': 'Desastres Naturais',
+                'other': 'Outros Eventos'
+            };
+            
+            const moduleName = moduleNames[currentModule] || 'Módulo';
+            generatePDFReport(currentModule, moduleEvents, moduleName);
+        }
+
+        // ===== MAPA DE MOÇAMBIQUE - ATUALIZADO =====
+        function initializeMap() {
+            try {
+                if (document.getElementById('map')) {
+                    // Coordenadas centrais de Moçambique
+                    const mozambiqueCenter = [-18.6657, 35.5296];
+                    
+                    // Inicializar o mapa centrado em Moçambique
+                    map = L.map('map').setView(mozambiqueCenter, 6);
+                    
+                    // Verificar se está online
+                    if (navigator.onLine) {
+                        // Adicionar camada do OpenStreetMap online
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                            maxZoom: 18
+                        }).addTo(map);
+                        
+                        // Adicionar controle de camadas offline
+                        tileLayerOffline = L.tileLayer.offline('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                            maxZoom: 18,
+                            subdomains: 'abc'
+                        });
+                        
+                        // Iniciar download de tiles para área de Moçambique
+                        setTimeout(() => {
+                            downloadMapTiles();
+                        }, 2000);
+                    } else {
+                        // Usar mapa offline se disponível
+                        useOfflineMap();
+                    }
+                    
+                    // Adicionar marcadores para as principais cidades de Moçambique
+                    addMozambiqueCityMarkers();
+                    
+                    // Inicializar controles de navegação
+                    initializeNavigationControls();
+                    
+                    // Adicionar listener para mudanças de conectividade
+                    window.addEventListener('online', function() {
+                        console.log('Conectado - usando mapa online');
+                        updateMapConnectivityStatus(true);
+                    });
+                    
+                    window.addEventListener('offline', function() {
+                        console.log('Offline - usando mapa offline');
+                        updateMapConnectivityStatus(false);
+                        useOfflineMap();
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao inicializar o mapa:', error);
+                document.getElementById('map').innerHTML = '<div style="padding: 20px; text-align: center; color: var(--danger-color);"><i class="fas fa-exclamation-triangle"></i><p>Erro ao carregar o mapa. Verifique sua conexão com a internet.</p></div>';
+            }
+        }
+
+        function useOfflineMap() {
+            try {
+                // Tentar usar tiles offline
+                if (tileLayerOffline) {
+                    tileLayerOffline.addTo(map);
+                } else {
+                    // Criar camada offline básica
+                    tileLayerOffline = L.tileLayer.offline('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: 'Mapa Offline',
+                        maxZoom: 18
+                    }).addTo(map);
+                }
+                
+                // Mostrar aviso de modo offline
+                const offlineNotice = L.control({position: 'topright'});
+                offlineNotice.onAdd = function(map) {
+                    const div = L.DomUtil.create('div', 'offline-map-notice');
+                    div.innerHTML = '<i class="fas fa-wifi-slash"></i> Modo Offline';
+                    return div;
+                };
+                offlineNotice.addTo(map);
+            } catch (e) {
+                console.error('Erro ao carregar mapa offline:', e);
+            }
+        }
+
+        function downloadMapTiles() {
+            // Definir área de Moçambique para pré-carregar tiles
+            const mozambiqueBounds = L.latLngBounds(
+                L.latLng(-26.9, 30.2), // sudoeste
+                L.latLng(-10.5, 41.0)  // nordeste
+            );
+            
+            // Pré-carregar tiles para zoom levels 5-12
+            if (tileLayerOffline && tileLayerOffline._offline) {
+                try {
+                    tileLayerOffline._offline.preload(mozambiqueBounds, [5, 6, 7, 8, 9, 10, 11, 12]);
+                    console.log('Iniciando download de tiles para área offline...');
+                } catch (e) {
+                    console.log('Download de tiles offline não suportado:', e);
+                }
+            }
+        }
+
+        function updateMapConnectivityStatus(online) {
+            // Atualizar interface baseado no status de conectividade
+            const mapContainer = document.getElementById('map');
+            if (online) {
+                mapContainer.style.opacity = '1';
+            } else {
+                mapContainer.style.opacity = '0.8';
+            }
+        }
+
+        function addMozambiqueCityMarkers() {
+            // Principais cidades de Moçambique com coordenadas
+            const cities = [
+                {
+                    name: 'Maputo',
+                    lat: -25.9692,
+                    lng: 32.5732,
+                    province: 'Maputo',
+                    population: '1.1M',
+                    events: 5
+                },
+                {
+                    name: 'Matola',
+                    lat: -25.9667,
+                    lng: 32.4667,
+                    province: 'Maputo',
+                    population: '1.0M',
+                    events: 3
+                },
+                {
+                    name: 'Beira',
+                    lat: -19.8333,
+                    lng: 34.8500,
+                    province: 'Sofala',
+                    population: '530K',
+                    events: 4
+                },
+                {
+                    name: 'Nampula',
+                    lat: -15.1167,
+                    lng: 39.2667,
+                    province: 'Nampula',
+                    population: '743K',
+                    events: 2
+                },
+                {
+                    name: 'Chimoio',
+                    lat: -19.1167,
+                    lng: 33.4833,
+                    province: 'Manica',
+                    population: '372K',
+                    events: 3
+                },
+                {
+                    name: 'Quelimane',
+                    lat: -17.8764,
+                    lng: 36.8872,
+                    province: 'Zambézia',
+                    population: '349K',
+                    events: 2
+                },
+                {
+                    name: 'Tete',
+                    lat: -16.1667,
+                    lng: 33.6000,
+                    province: 'Tete',
+                    population: '305K',
+                    events: 1
+                },
+                {
+                    name: 'Xai-Xai',
+                    lat: -25.0500,
+                    lng: 33.6500,
+                    province: 'Gaza',
+                    population: '127K',
+                    events: 2
+                },
+                {
+                    name: 'Inhambane',
+                    lat: -23.8650,
+                    lng: 35.3833,
+                    province: 'Inhambane',
+                    population: '82K',
+                    events: 1
+                },
+                {
+                    name: 'Lichinga',
+                    lat: -13.3000,
+                    lng: 35.2333,
+                    province: 'Niassa',
+                    population: '142K',
+                    events: 1
+                },
+                {
+                    name: 'Pemba',
+                    lat: -12.9667,
+                    lng: 40.5167,
+                    province: 'Cabo Delgado',
+                    population: '201K',
+                    events: 3
+                }
+            ];
+            
+            // Adicionar marcadores para cada cidade
+            cities.forEach(city => {
+                // Determinar cor do marcador baseado no número de eventos
+                let iconColor;
+                if (city.events >= 4) {
+                    iconColor = 'red'; // Alto número de eventos
+                } else if (city.events >= 2) {
+                    iconColor = 'orange'; // Médio número de eventos
+                } else {
+                    iconColor = 'green'; // Baixo número de eventos
+                }
+                
+                // Criar ícone personalizado
+                const icon = L.divIcon({
+                    html: `<div style="
+                        background-color: ${iconColor}; 
+                        width: 20px; 
+                        height: 20px; 
+                        border-radius: 50%; 
+                        border: 2px solid white;
+                        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: bold;
+                        font-size: 10px;
+                    ">${city.events}</div>`,
+                    className: 'custom-marker',
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                
+                // Adicionar marcador ao mapa
+                const marker = L.marker([city.lat, city.lng], { icon: icon }).addTo(map);
+                
+                // Criar popup informativo
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <h3 style="margin: 0 0 10px 0; color: #2c3e50;">${city.name}</h3>
+                        <p style="margin: 5px 0; color: #555;">
+                            <strong>Província:</strong> ${city.province}<br>
+                            <strong>População:</strong> ${city.population}<br>
+                            <strong>Eventos Ativos:</strong> ${city.events}
+                        </p>
+                        <div style="margin-top: 10px;">
+                            <button class="btn btn-primary btn-sm" onclick="selectCity('${city.name}')" style="margin-right: 5px;">
+                                <i class="fas fa-search"></i> Ver Eventos
+                            </button>
+                            <button class="btn btn-success btn-sm" onclick="navigateToCity('${city.name}')">
+                                <i class="fas fa-route"></i> Navegar
+                            </button>
+                        </div>
+                    </div>
+                `);
+                
+                // Armazenar referência ao marcador
+                marker.cityName = city.name;
+            });
+            
+            // Adicionar camada de províncias (simulada com círculos)
+            addProvinceLayers();
+        }
+
+        function addProvinceLayers() {
+            // Coordenadas aproximadas para as províncias (centro geográfico)
+            const provinces = [
+                { name: 'Maputo', lat: -25.9689, lng: 32.5732, radius: 30000 },
+                { name: 'Gaza', lat: -23.5, lng: 32.5, radius: 60000 },
+                { name: 'Inhambane', lat: -23.0, lng: 35.0, radius: 50000 },
+                { name: 'Sofala', lat: -19.0, lng: 34.5, radius: 70000 },
+                { name: 'Manica', lat: -19.0, lng: 33.5, radius: 60000 },
+                { name: 'Tete', lat: -15.5, lng: 33.0, radius: 80000 },
+                { name: 'Zambézia', lat: -17.0, lng: 37.0, radius: 90000 },
+                { name: 'Nampula', lat: -15.0, lng: 39.0, radius: 80000 },
+                { name: 'Cabo Delgado', lat: -12.5, lng: 39.5, radius: 100000 },
+                { name: 'Niassa', lat: -13.0, lng: 36.0, radius: 120000 }
+            ];
+            
+            // Adicionar círculos para representar as províncias
+            provinces.forEach(province => {
+                L.circle([province.lat, province.lng], {
+                    color: 'transparent',
+                    fillColor: '#27ae60',
+                    fillOpacity: 0.1,
+                    radius: province.radius
+                }).addTo(map).bindTooltip(province.name, { permanent: false, direction: 'center' });
+            });
+        }
+
+        function selectCity(cityName) {
+            // Filtrar eventos pela cidade selecionada
+            const filteredEvents = currentEvents.filter(event => 
+                event.localizacao.toLowerCase().includes(cityName.toLowerCase())
+            );
+            
+            if (filteredEvents.length > 0) {
+                // Mostrar eventos da cidade
+                displayEvents(filteredEvents, 'eventsTableBody');
+                showNotification(`Mostrando ${filteredEvents.length} eventos de ${cityName}`, 'info');
+                
+                // Navegar para a seção de eventos
+                document.querySelectorAll('.nav-links a, .sidebar-menu a').forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('data-section') === 'events') {
+                        link.classList.add('active');
+                    }
+                });
+                
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.style.display = 'none';
+                });
+                document.getElementById('events-section').style.display = 'block';
+            } else {
+                showNotification(`Nenhum evento encontrado para ${cityName}`, 'warning');
+            }
+        }
+
+        function navigateToCity(cityName) {
+            // Simular navegação para a cidade selecionada
+            document.getElementById('navigationStatus').textContent = `Navegando para ${cityName}`;
+            document.getElementById('startNavigation').disabled = false;
+            selectedEventMarker = cityName;
+            
+            // Atualizar status de voz
+            document.getElementById('voiceStatus').textContent = `Destino: ${cityName}`;
+            document.getElementById('voiceStatus').style.backgroundColor = '#d4edda';
+            document.getElementById('voiceStatus').style.color = '#155724';
+            
+            // Mostrar informações da rota (simuladas)
+            document.getElementById('routeInfo').style.display = 'block';
+            document.getElementById('destination').textContent = cityName;
+            document.getElementById('distance').textContent = 'Distância variável';
+            document.getElementById('duration').textContent = 'Tempo variável';
+            
+            showNotification(`Navegação configurada para ${cityName}`, 'success');
+        }
+
+        // ===== NAVEGAÇÃO POR VOZ - ATUALIZADA =====
+        function initializeNavigationControls() {
+            const startBtn = document.getElementById('startNavigation');
+            const stopBtn = document.getElementById('stopNavigation');
+            const testBtn = document.getElementById('testVoice');
+            
+            startBtn.addEventListener('click', startNavigation);
+            stopBtn.addEventListener('click', stopNavigation);
+            testBtn.addEventListener('click', testVoice);
+        }
+
+        function startNavigation() {
+            if (!selectedEventMarker) {
+                alert('Por favor, selecione um destino primeiro.');
+                return;
+            }
+            
+            navigationActive = true;
+            document.getElementById('startNavigation').disabled = true;
+            document.getElementById('stopNavigation').disabled = false;
+            document.getElementById('navigationStatus').textContent = `Navegando para ${selectedEventMarker}...`;
+            
+            // Iniciar orientação por voz
+            speak(`Iniciando navegação para ${selectedEventMarker}. Siga as instruções por voz.`);
+            
+            // Atualizar status de voz
+            document.getElementById('voiceStatus').textContent = 'Navegação ativa - Fornecendo instruções';
+            document.getElementById('voiceStatus').style.backgroundColor = '#cce5ff';
+            document.getElementById('voiceStatus').style.color = '#004085';
+            
+            // Simular instruções periódicas de voz
+            setTimeout(() => {
+                if (navigationActive) {
+                    speak('Em 500 metros, vire à direita.');
+                }
+            }, 5000);
+            
+            setTimeout(() => {
+                if (navigationActive) {
+                    speak('Continue reto por 2 quilómetros.');
+                }
+            }, 10000);
+            
+            setTimeout(() => {
+                if (navigationActive) {
+                    speak('O seu destino está à direita em 200 metros.');
+                    stopNavigation();
+                    speak(`Chegou ao seu destino em ${selectedEventMarker}.`);
+                    showNotification('Navegação concluída com sucesso!', 'success');
+                }
+            }, 15000);
+        }
+
+        function stopNavigation() {
+            navigationActive = false;
+            document.getElementById('startNavigation').disabled = false;
+            document.getElementById('stopNavigation').disabled = true;
+            document.getElementById('navigationStatus').textContent = 'Navegação interrompida';
+            
+            // Parar orientação por voz
+            if (speechSynthesis) {
+                speechSynthesis.cancel();
+            }
+            
+            // Atualizar status de voz
+            document.getElementById('voiceStatus').textContent = 'Navegação interrompida';
+            document.getElementById('voiceStatus').style.backgroundColor = '#f8d7da';
+            document.getElementById('voiceStatus').style.color = '#721c24';
+        }
+
+        function initializeVoiceControls() {
+            // Verificar se o browser suporta síntese de voz
+            if (!speechSynthesis) {
+                document.getElementById('voiceStatus').textContent = 'Navegação por voz não suportada';
+                document.getElementById('testVoice').disabled = true;
+                return;
+            }
+            
+            // Configurar voz em português se disponível
+            const voices = speechSynthesis.getVoices();
+            let portugueseVoice = voices.find(voice => 
+                voice.lang.startsWith('pt') || voice.lang.includes('pt')
+            );
+            
+            if (!portugueseVoice) {
+                console.warn('Voz em português não encontrada, usando voz padrão');
+            }
+        }
+
+        function testVoice() {
+            speak('Teste do sistema de navegação por voz. O sistema está funcionando corretamente.');
+            
+            // Atualizar status de voz
+            document.getElementById('voiceStatus').textContent = 'Teste de voz em execução';
+            document.getElementById('voiceStatus').style.backgroundColor = '#fff3cd';
+            document.getElementById('voiceStatus').style.color = '#856404';
+            
+            setTimeout(() => {
+                document.getElementById('voiceStatus').textContent = 'Sistema de voz pronto';
+                document.getElementById('voiceStatus').style.backgroundColor = '#d4edda';
+                document.getElementById('voiceStatus').style.color = '#155724';
+            }, 3000);
+        }
+
+        function speak(text) {
+            if (!speechSynthesis) return;
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            
+            speechSynthesis.speak(utterance);
+        }
+
+        // ===== MODAL DE EVENTOS =====
+        function initializeEventModal() {
+            const modal = document.getElementById('eventModal');
+            const closeBtn = document.querySelector('.close-modal');
+            const form = document.getElementById('eventForm');
+            const imageInput = document.getElementById('eventImage');
+            const imagePreview = document.getElementById('imagePreview');
+            
+            // Fechar modal
+            closeBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeModal();
+            });
+            
+            // Preview de imagem
+            imageInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imagePreview.src = e.target.result;
+                        imagePreview.style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // Submissão do formulário
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveEvent();
+            });
+            
+            // Botão adicionar evento
+            document.getElementById('addEventBtn').addEventListener('click', function() {
+                openModal();
+            });
+        }
+
+        function openModal(event = null) {
+            const modal = document.getElementById('eventModal');
+            const form = document.getElementById('eventForm');
+            const title = document.getElementById('modalTitle');
+            const imagePreview = document.getElementById('imagePreview');
+            
+            if (event) {
+                // Modo edição
+                title.textContent = 'Editar Evento';
+                currentEditingId = event.id;
+                
+                // Preencher formulário com dados do evento
+                document.getElementById('eventType').value = event.tipo;
+                document.getElementById('eventTitle').value = event.titulo;
+                document.getElementById('eventDescription').value = event.descricao;
+                document.getElementById('eventLocation').value = event.localizacao;
+                document.getElementById('eventProvince').value = event.provincia;
+                
+                // Formatar data para o input datetime-local
+                const dateTimeValue = event.data_ocorrencia.replace(' ', 'T');
+                document.getElementById('eventDate').value = dateTimeValue;
+                
+                document.getElementById('eventStatus').value = event.status;
+                
+                if (event.imagem_base64) {
+                    imagePreview.src = event.imagem_base64;
+                    imagePreview.style.display = 'block';
+                } else {
+                    imagePreview.style.display = 'none';
+                }
+            } else {
+                // Modo criação
+                title.textContent = 'Adicionar Novo Evento';
+                currentEditingId = null;
+                form.reset();
+                imagePreview.style.display = 'none';
+                
+                // Definir data atual como padrão
+                const now = new Date();
+                const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                document.getElementById('eventDate').value = localDateTime;
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('eventModal');
+            modal.style.display = 'none';
+            currentEditingId = null;
+        }
+
+        // ===== FUNÇÕES DE VISUALIZAÇÃO E EDIÇÃO =====
+        function viewEvent(eventId) {
+            const event = currentEvents.find(e => e.id === eventId);
+            if (!event) {
+                showNotification('Evento não encontrado', 'error');
+                return;
+            }
+            
+            const modal = document.getElementById('viewEventModal');
+            const content = document.getElementById('viewEventContent');
+            const title = document.getElementById('viewModalTitle');
+            
+            title.textContent = `Evento: ${event.titulo}`;
+            
+            // Construir conteúdo detalhado do evento
+            content.innerHTML = `
+                <div class="event-details">
+                    <div class="event-details-grid">
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Tipo de Evento</div>
+                            <div class="event-detail-value">
+                                <span class="event-type event-type-${event.tipo}">${getEventTypeLabel(event.tipo)}</span>
+                            </div>
+                        </div>
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Status</div>
+                            <div class="event-detail-value">
+                                <span class="status-badge status-${event.status}">${getStatusLabel(event.status)}</span>
+                            </div>
+                        </div>
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Localização</div>
+                            <div class="event-detail-value">${event.localizacao}</div>
+                        </div>
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Província</div>
+                            <div class="event-detail-value">${getProvinceLabel(event.provincia)}</div>
+                        </div>
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Data de Ocorrência</div>
+                            <div class="event-detail-value">${formatDateTime(event.data_ocorrencia)}</div>
+                        </div>
+                        <div class="event-detail-item">
+                            <div class="event-detail-label">Data de Criação</div>
+                            <div class="event-detail-value">${formatDateTime(event.created_at)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="event-description">
+                        <h4>Descrição Detalhada</h4>
+                        <p>${event.descricao}</p>
+                    </div>
+                    
+                    ${event.imagem_base64 ? `
+                    <div class="event-image-container">
+                        <h4>Imagem do Evento</h4>
+                        <img src="${event.imagem_base64}" alt="Imagem do evento" class="event-image">
+                    </div>
+                    ` : `
+                    <div class="event-image-container">
+                        <p><em>Nenhuma imagem disponível para este evento</em></p>
+                    </div>
+                    `}
+                    
+                    <div class="form-actions" style="margin-top: 20px;">
+                        <button class="btn btn-warning" onclick="editEvent(${event.id}); closeViewModal()">
+                            <i class="fas fa-edit"></i> Editar Evento
+                        </button>
+                        <button class="btn btn-info" onclick="showEventOnMap(${event.id})">
+                            <i class="fas fa-map-marker-alt"></i> Ver no Mapa
+                        </button>
+                        <button class="btn btn-secondary" onclick="closeViewModal()">
+                            <i class="fas fa-times"></i> Fechar
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+
+        function showEventOnMap(eventId) {
+            const event = currentEvents.find(e => e.id === eventId);
+            if (!event) return;
+            
+            // Fechar modal de visualização
+            closeViewModal();
+            
+            // Navegar para a seção do mapa
+            document.querySelectorAll('.nav-links a, .sidebar-menu a').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-section') === 'map') {
+                    link.classList.add('active');
+                }
+            });
+            
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.style.display = 'none';
+            });
+            document.getElementById('map-section').style.display = 'block';
+            
+            // Adicionar marcador para o evento no mapa
+            addEventMarkerToMap(event);
+            
+            showNotification(`Evento "${event.titulo}" mostrado no mapa`, 'info');
+        }
+
+        function addEventMarkerToMap(event) {
+            // Limpar marcador anterior se existir
+            if (window.eventMarker) {
+                map.removeLayer(window.eventMarker);
+            }
+            
+            // Obter coordenadas aproximadas baseadas na localização
+            const coords = getCoordinatesFromLocation(event.localizacao, event.provincia);
+            
+            // Criar marcador personalizado para o evento
+            const eventIcon = L.divIcon({
+                html: `<div style="
+                    background-color: #e74c3c; 
+                    width: 24px; 
+                    height: 24px; 
+                    border-radius: 50%; 
+                    border: 3px solid white;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-weight: bold;
+                    font-size: 12px;
+                "><i class="fas fa-exclamation"></i></div>`,
+                className: 'custom-marker',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            
+            // Adicionar marcador ao mapa
+            window.eventMarker = L.marker(coords, { icon: eventIcon }).addTo(map);
+            
+            // Criar popup informativo
+            window.eventMarker.bindPopup(`
+                <div style="min-width: 250px;">
+                    <h3 style="margin: 0 0 10px 0; color: #2c3e50;">${event.titulo}</h3>
+                    <p style="margin: 5px 0; color: #555;">
+                        <strong>Tipo:</strong> ${getEventTypeLabel(event.tipo)}<br>
+                        <strong>Status:</strong> ${getStatusLabel(event.status)}<br>
+                        <strong>Data:</strong> ${formatDateTime(event.data_ocorrencia)}<br>
+                        <strong>Local:</strong> ${event.localizacao}
+                    </p>
+                    <div style="margin-top: 10px;">
+                        <button class="btn btn-primary btn-sm" onclick="navigateToEvent(${event.id})" style="margin-right: 5px;">
+                            <i class="fas fa-route"></i> Navegar
+                        </button>
+                        <button class="btn btn-info btn-sm" onclick="viewEvent(${event.id})">
+                            <i class="fas fa-eye"></i> Detalhes
+                        </button>
+                    </div>
+                </div>
+            `).openPopup();
+            
+            // Centralizar mapa no marcador
+            map.setView(coords, 12);
+        }
+
+        function getCoordinatesFromLocation(location, province) {
+            // Coordenadas aproximadas das principais cidades/províncias de Moçambique
+            const locationCoordinates = {
+                'maputo': [-25.9692, 32.5732],
+                'matola': [-25.9667, 32.4667],
+                'beira': [-19.8333, 34.8500],
+                'nampula': [-15.1167, 39.2667],
+                'chimoio': [-19.1167, 33.4833],
+                'quelimane': [-17.8764, 36.8872],
+                'tete': [-16.1667, 33.6000],
+                'xai-xai': [-25.0500, 33.6500],
+                'inhambane': [-23.8650, 35.3833],
+                'lichinga': [-13.3000, 35.2333],
+                'pemba': [-12.9667, 40.5167]
+            };
+            
+            // Tentar encontrar por nome da cidade na localização
+            const locationLower = location.toLowerCase();
+            for (const [city, coords] of Object.entries(locationCoordinates)) {
+                if (locationLower.includes(city)) {
+                    return coords;
+                }
+            }
+            
+            // Se não encontrou, usar coordenadas da província
+            const provinceCoordinates = {
+                'maputo': [-25.9692, 32.5732],
+                'gaza': [-23.5, 32.5],
+                'inhambane': [-23.0, 35.0],
+                'sofala': [-19.0, 34.5],
+                'manica': [-19.0, 33.5],
+                'tete': [-15.5, 33.0],
+                'zambezia': [-17.0, 37.0],
+                'nampula': [-15.0, 39.0],
+                'cabo_delgado': [-12.5, 39.5],
+                'niassa': [-13.0, 36.0]
+            };
+            
+            return provinceCoordinates[province] || [-18.6657, 35.5296]; // Centro de Moçambique como fallback
+        }
+
+        function navigateToEvent(eventId) {
+            const event = currentEvents.find(e => e.id === eventId);
+            if (!event) return;
+            
+            navigateToCity(event.localizacao);
+        }
+
+        function editEvent(eventId) {
+            const event = currentEvents.find(e => e.id === eventId);
+            if (event) {
+                openModal(event);
+            } else {
+                showNotification('Evento não encontrado para edição', 'error');
+            }
+        }
+
+        function initializeViewModal() {
+            const modal = document.getElementById('viewEventModal');
+            const closeBtn = modal.querySelector('.close-modal');
+            
+            closeBtn.addEventListener('click', closeViewModal);
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeViewModal();
+            });
+        }
+
+        function closeViewModal() {
+            const modal = document.getElementById('viewEventModal');
+            modal.style.display = 'none';
+        }
+
+        // ===== FUNÇÕES PARA RELATÓRIOS - CORRIGIDAS =====
+        function generateReport() {
+            const reportType = document.getElementById('reportType').value;
+            const format = document.getElementById('reportFormat').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            showNotification(`Gerando relatório ${reportType} em formato ${format}`, 'info');
+            
+            // Simular geração de relatório
+            setTimeout(() => {
+                const reportData = generateReportData(reportType, dateFrom, dateTo);
+                currentReportData = reportData; // Armazenar para salvamento posterior
+                previewReportData(reportData, reportType);
+                showNotification('Relatório gerado com sucesso!', 'success');
+            }, 1500);
+        }
+
+        function generateReportData(reportType, dateFrom, dateTo) {
+            // Filtrar eventos baseados no tipo e datas
+            let filteredEvents = [...currentEvents];
+            
+            if (reportType !== 'summary') {
+                filteredEvents = filteredEvents.filter(event => event.tipo === reportType);
+            }
+            
+            if (dateFrom) {
+                filteredEvents = filteredEvents.filter(event => 
+                    new Date(event.data_ocorrencia) >= new Date(dateFrom)
+                );
+            }
+            
+            if (dateTo) {
+                filteredEvents = filteredEvents.filter(event => 
+                    new Date(event.data_ocorrencia) <= new Date(dateTo + ' 23:59:59')
+                );
+            }
+            
+            return filteredEvents;
+        }
+
+        function previewReport() {
+            const reportType = document.getElementById('reportType').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            const reportData = generateReportData(reportType, dateFrom, dateTo);
+            currentReportData = reportData;
+            previewReportData(reportData, reportType);
+        }
+
+        function previewReportData(events, reportType) {
+            const previewContent = document.getElementById('previewContent');
+            const reportPreview = document.getElementById('reportPreview');
+            
+            if (events.length === 0) {
+                previewContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Nenhum dado encontrado para o relatório</p>
+                    </div>
+                `;
+            } else {
+                previewContent.innerHTML = `
+                    <h5>Resumo do Relatório (${events.length} eventos)</h5>
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Tipo</th>
+                                <th>Localização</th>
+                                <th>Data</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${events.slice(0, 10).map(event => `
+                                <tr>
+                                    <td>${event.titulo}</td>
+                                    <td>${getEventTypeLabel(event.tipo)}</td>
+                                    <td>${event.localizacao}</td>
+                                    <td>${formatDateTime(event.data_ocorrencia)}</td>
+                                    <td>${getStatusLabel(event.status)}</td>
+                                </tr>
+                            `).join('')}
+                            ${events.length > 10 ? `
+                                <tr>
+                                    <td colspan="5" style="text-align: center; font-style: italic;">
+                                        ... e mais ${events.length - 10} eventos
+                                    </td>
+                                </tr>
+                            ` : ''}
+                        </tbody>
+                    </table>
+                    <div style="margin-top: 15px; padding: 10px; background-color: var(--light-color); border-radius: 5px;">
+                        <strong>Estatísticas:</strong><br>
+                        - Total de eventos: ${events.length}<br>
+                        - Pendentes: ${events.filter(e => e.status === 'pendente').length}<br>
+                        - Em andamento: ${events.filter(e => e.status === 'andamento').length}<br>
+                        - Resolvidos: ${events.filter(e => e.status === 'resolvido').length}
+                    </div>
+                `;
+            }
+            
+            reportPreview.style.display = 'block';
+        }
+
+        // ===== FUNÇÕES PARA SALVAR RELATÓRIOS NO DISPOSITIVO =====
+        function saveReportToDevice(format, specificType = null) {
+            if (!currentReportData || currentReportData.length === 0) {
+                showNotification('Nenhum dado disponível para salvar', 'warning');
+                return;
+            }
+
+            const reportType = specificType || document.getElementById('reportType').value;
+            const timestamp = new Date().toISOString().split('T')[0];
+            const filename = `relatorio_${reportType}_${timestamp}`;
+
+            try {
+                switch(format) {
+                    case 'pdf':
+                        generatePDFReport(currentReportData, filename);
+                        break;
+                    case 'excel':
+                        generateExcelReport(currentReportData, filename);
+                        break;
+                    case 'csv':
+                        generateCSVReport(currentReportData, filename);
+                        break;
+                    case 'json':
+                        generateJSONReport(currentReportData, filename);
+                        break;
+                    default:
+                        throw new Error('Formato não suportado');
+                }
+                
+                showNotification(`Relatório salvo como ${format.toUpperCase()}`, 'success');
+            } catch (error) {
+                console.error('Erro ao salvar relatório:', error);
+                showNotification('Erro ao salvar relatório', 'error');
+            }
+        }
+
+        function generatePDFReport(events, filename) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Título
+            doc.setFontSize(16);
+            doc.text('Relatório de Eventos - Sistema Verde', 20, 20);
+            doc.setFontSize(12);
+            doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 20, 30);
+            doc.text(`Total de eventos: ${events.length}`, 20, 40);
+            
+            // Conteúdo
+            let yPosition = 60;
+            events.forEach((event, index) => {
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                doc.setFontSize(10);
+                doc.text(`Evento ${index + 1}: ${event.titulo}`, 20, yPosition);
+                doc.text(`Tipo: ${getEventTypeLabel(event.tipo)}`, 20, yPosition + 5);
+                doc.text(`Local: ${event.localizacao}`, 20, yPosition + 10);
+                doc.text(`Data: ${formatDateTime(event.data_ocorrencia)}`, 20, yPosition + 15);
+                doc.text(`Status: ${getStatusLabel(event.status)}`, 20, yPosition + 20);
+                
+                yPosition += 30;
+            });
+            
+            // Download
+            doc.save(`${filename}.pdf`);
+        }
+
+        function generateExcelReport(events, filename) {
+            // Preparar dados para Excel
+            const data = [
+                ['Título', 'Tipo', 'Descrição', 'Localização', 'Província', 'Data', 'Status']
+            ];
+            
+            events.forEach(event => {
+                data.push([
+                    event.titulo,
+                    getEventTypeLabel(event.tipo),
+                    event.descricao,
+                    event.localizacao,
+                    getProvinceLabel(event.provincia),
+                    formatDateTime(event.data_ocorrencia),
+                    getStatusLabel(event.status)
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+            XLSX.writeFile(wb, `${filename}.xlsx`);
+        }
+
+        function generateCSVReport(events, filename) {
+            let csv = 'Título,Tipo,Descrição,Localização,Província,Data,Status\n';
+            
+            events.forEach(event => {
+                csv += `"${event.titulo}","${getEventTypeLabel(event.tipo)}","${event.descricao}","${event.localizacao}","${getProvinceLabel(event.provincia)}","${formatDateTime(event.data_ocorrencia)}","${getStatusLabel(event.status)}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${filename}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function generateJSONReport(events, filename) {
+            const reportData = {
+                metadata: {
+                    titulo: "Relatório de Eventos",
+                    dataGeracao: new Date().toISOString(),
+                    totalEventos: events.length,
+                    filtrosAplicados: document.getElementById('reportType').value
+                },
+                eventos: events
+            };
+            
+            const jsonString = JSON.stringify(reportData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${filename}.json`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Funções de relatório rápido
+        function quickReport(type, format) {
+            const events = currentEvents.filter(event => event.tipo === type);
+            currentReportData = events;
+            const filename = `relatorio_${type}_${new Date().toISOString().split('T')[0]}`;
+            
+            saveReportToDevice(format, type);
+        }
+
+        function generatePDF(type) {
+            const events = currentEvents.filter(event => event.tipo === type);
+            const filename = `relatorio_${type}_${new Date().toISOString().split('T')[0]}`;
+            generatePDFReport(events, filename);
+        }
+
+        function generateExcel(type) {
+            const events = currentEvents.filter(event => event.tipo === type);
+            const filename = `relatorio_${type}_${new Date().toISOString().split('T')[0]}`;
+            generateExcelReport(events, filename);
+        }
+
+        function generateCSV(type) {
+            const events = currentEvents.filter(event => event.tipo === type);
+            const filename = `relatorio_${type}_${new Date().toISOString().split('T')[0]}`;
+            generateCSVReport(events, filename);
+        }
+
+        // ===== RECURSOS EXTERNOS =====
+        function handleExternalResources() {
+            // Verificar se todos os recursos externos carregaram
+            const resources = [
+                'Leaflet',
+                'Chart.js',
+                'Font Awesome'
+            ];
+            
+            let loaded = 0;
+            const total = resources.length;
+            
+            // Simular verificação de carregamento
+            setTimeout(() => {
+                console.log('✅ Todos os recursos externos carregados');
+            }, 1000);
+        }
+
+        // ===== ANÁLISES =====
+        function initializeAnalytics() {
+            // Criar gráfico de análise
+            const ctx = document.getElementById('analyticsChart').getContext('2d');
+            
+            // Dados simulados para análise
+            const analyticsData = {
+                labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+                datasets: [
+                    {
+                        label: 'Eventos Criminais',
+                        data: [12, 19, 8, 15, 12, 10, 18, 14, 16, 12, 10, 8],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Acidentes Rodoviários',
+                        data: [8, 12, 6, 10, 14, 12, 9, 11, 13, 10, 8, 6],
+                        borderColor: '#f39c12',
+                        backgroundColor: 'rgba(243, 156, 18, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Incêndios',
+                        data: [4, 6, 3, 8, 10, 12, 15, 14, 10, 8, 6, 4],
+                        borderColor: '#e67e22',
+                        backgroundColor: 'rgba(230, 126, 34, 0.1)',
+                        tension: 0.4
+                    }
+                ]
+            };
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: analyticsData,
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Evolução de Eventos por Tipo (2024)'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Número de Eventos'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função auxiliar para selecionar evento no mapa
+        function selectEventOnMap(eventId) {
+            // Para fins de demonstração, vamos simular a seleção
+            document.getElementById('navigationStatus').textContent = 'Evento selecionado: ' + eventId;
+            document.getElementById('startNavigation').disabled = false;
+            selectedEventMarker = eventId;
+            
+            // Atualizar status de voz
+            document.getElementById('voiceStatus').textContent = 'Pronto para navegação';
+            document.getElementById('voiceStatus').style.backgroundColor = '#d4edda';
+            document.getElementById('voiceStatus').style.color = '#155724';
+            
+            // Mostrar informações da rota (simuladas)
+            document.getElementById('routeInfo').style.display = 'block';
+            document.getElementById('destination').textContent = eventId;
+            document.getElementById('distance').textContent = '5.2 km';
+            document.getElementById('duration').textContent = '15 minutos';
+        }
+
+        // Função para carregar todos os eventos
+        function loadAllEvents() {
+            loadEvents();
+        }
+
+        // ===== FUNÇÕES DE VISUALIZAÇÃO =====
+        function displayEvents(events, tableBodyId) {
+            const tableBody = document.getElementById(tableBodyId);
+            
+            if (!events || events.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>Nenhum evento encontrado</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tableBody.innerHTML = events.map(event => `
+                <tr>
+                    <td>EV-${event.id.toString().padStart(3, '0')}</td>
+                    <td>
+                        <span class="event-type event-type-${event.tipo}">${getEventTypeLabel(event.tipo)}</span>
+                    </td>
+                    <td>
+                        <strong>${event.titulo}</strong><br>
+                        <small>${event.descricao.substring(0, 80)}...</small>
+                    </td>
+                    <td>${event.localizacao}<br><small>${getProvinceLabel(event.provincia)}</small></td>
+                    <td>${formatDateTime(event.data_ocorrencia)}</td>
+                    <td><span class="status-badge status-${event.status}">${getStatusLabel(event.status)}</span></td>
+                    <td class="action-buttons">
+                        <button class="btn btn-info btn-sm" onclick="viewEvent(${event.id})" title="Visualizar">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-warning btn-sm" onclick="editEvent(${event.id})" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteEvent(${event.id})" title="Eliminar">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
